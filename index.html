@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; worker-src 'self'; manifest-src 'self'; style-src 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Κωδικοί">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f6f7f9">
+<title>Κωδικοί ασθενών</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --mute:#5b6475; --line:#d9dde4; --acc:#5e40b8; --soft:#f1edfb; --warn:#a4461a; --bad:#b3261e; --ok:#2e7d32; color-scheme: light; }
+  * { box-sizing:border-box; }
+  html { -webkit-text-size-adjust:100%; }
+  body { margin:0; font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:640px; margin:0 auto; padding:12px 14px 40px; padding-left:max(14px, env(safe-area-inset-left)); padding-right:max(14px, env(safe-area-inset-right)); }
+  h1 { font-size:1.9rem; font-weight:700; letter-spacing:-.01em; margin:32px 4px 6px; line-height:1.2; }
+  h2 { font-size:1.1rem; margin:0 0 10px; }
+  .tag { color:var(--mute); font-size:1.05rem; margin:0 4px 24px; }
+  .foot { font-size:.8rem; color:var(--mute); margin:18px 4px 0; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; margin-bottom:12px; }
+  label { display:block; font-size:.9rem; color:var(--mute); margin:10px 0 4px; }
+  input, select { width:100%; font-size:16px; padding:10px; border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); font-family:inherit; -webkit-appearance:none; appearance:none; }
+  select { background-image:linear-gradient(45deg,transparent 50%,var(--mute) 50%),linear-gradient(135deg,var(--mute) 50%,transparent 50%); background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%; background-size:5px 5px; background-repeat:no-repeat; padding-right:30px; }
+  input:focus, select:focus { outline:2px solid var(--acc); outline-offset:0; border-color:var(--acc); }
+  .row { display:flex; gap:10px; } .row > div { flex:1; min-width:0; }
+  .seg { display:flex; border:1px solid var(--line); border-radius:10px; overflow:hidden; background:var(--card); margin-bottom:12px; }
+  .seg button { flex:1; padding:11px 2px; font-size:.95rem; border:0; background:transparent; color:var(--ink); font-family:inherit; cursor:pointer; }
+  .seg button + button { border-left:1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background:var(--acc); color:#fff; }
+  .btn { display:block; width:100%; padding:12px; font-size:1rem; border:0; border-radius:8px; background:var(--acc); color:#fff; margin-top:12px; font-family:inherit; cursor:pointer; }
+  .btn.sec { background:var(--soft); color:var(--acc); border:1px solid #d9d0f3; }
+  .btn.danger { background:#fff; color:var(--bad); border:1px solid #e4b9b5; }
+  .btn:disabled { opacity:.5; }
+  .btns { display:flex; gap:10px; } .btns .btn { flex:1 1 0; width:auto; min-width:0; }
+  .bar { display:flex; align-items:center; gap:10px; padding:10px 14px; }
+  .bar .st { flex:1; font-size:.95rem; }
+  .bar button { width:auto; margin:0; padding:8px 14px; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; vertical-align:1px; background:#b9bfca; }
+  .dot.on { background:var(--ok); }
+  .code { font:700 2.4rem/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace; letter-spacing:.02em; }
+  .mono { font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace; font-weight:700; }
+  .res { text-align:center; padding:6px 0 2px; }
+  .res .qr { width:150px; height:150px; margin:10px auto 0; display:block; }
+  .who { font-size:1.05rem; margin-top:6px; }
+  .s { font-size:.88rem; color:var(--mute); }
+  .warn { color:var(--warn); } .bad { color:var(--bad); } .okc { color:var(--ok); }
+  .msg { font-size:.92rem; margin-top:10px; }
+  .msg:empty { display:none; }
+  .hint { background:#fff7e8; border:1px solid #f0d9a8; border-radius:8px; padding:8px 10px; font-size:.9rem; margin-top:10px; }
+  .hint:empty { display:none; }
+  ul.list { list-style:none; margin:10px 0 0; padding:0; }
+  ul.list li { border-top:1px solid var(--line); padding:10px 2px; display:flex; gap:12px; align-items:baseline; cursor:pointer; }
+  ul.list li:first-child { border-top:0; }
+  ul.list .mono { min-width:6.2em; color:var(--acc); }
+  ul.list .d { margin-left:auto; color:var(--mute); font-size:.9rem; white-space:nowrap; }
+  details { margin-top:4px; }
+  details summary { cursor:pointer; color:var(--acc); font-weight:600; padding:4px 0; }
+  details .in { font-size:.9rem; }
+  details p { margin:8px 0; }
+  video { width:100%; border-radius:10px; background:#000; display:block; max-height:60vh; object-fit:cover; }
+  .scanwrap { position:relative; margin-top:10px; }
+  .scanwrap::after { content:""; position:absolute; left:50%; top:50%; width:55%; aspect-ratio:1; transform:translate(-50%,-50%); border:3px solid rgba(255,255,255,.85); border-radius:14px; pointer-events:none; }
+  .hidden { display:none !important; }
+  a { color:var(--acc); word-break:break-word; }
+  #print { display:none; }
+  @media (max-width:380px) { .seg button { font-size:.85rem; } .code { font-size:2rem; } }
+  @media print {
+    body { background:#fff; }
+    main { display:none !important; }
+    #print { display:block; }
+    .sheet { display:grid; page-break-after:always; break-after:page; }
+    .sheet:last-child { page-break-after:auto; break-after:auto; }
+    .lab { display:flex; align-items:center; justify-content:center; gap:3mm; overflow:hidden; color:#000; }
+    .lab svg { display:block; }
+    .lab .t { font:700 15pt/1.1 ui-monospace,"SF Mono",Menlo,Consolas,monospace; white-space:nowrap; }
+    .sheet.a4 { grid-template-columns:repeat(3,70mm); grid-auto-rows:37mm; width:210mm; }
+    .sheet.a4 .lab svg { width:27mm; height:27mm; }
+    .sheet.one { grid-template-columns:50mm; grid-auto-rows:25mm; width:50mm; }
+    .sheet.one .lab { gap:2mm; } .sheet.one .lab svg { width:20mm; height:20mm; } .sheet.one .lab .t { font-size:11pt; }
+    .sheet.guide .lab { outline:0.2mm dashed #bbb; outline-offset:-0.1mm; }
+  }
+</style>
+<style id="pagestyle">@page { size:A4; margin:0; }</style>
+</head>
+<body>
+<main>
+  <h1>Κωδικοί ασθενών</h1>
+  <p class="tag">Ένας μοναδικός κωδικός για κάθε παιδί</p>
+
+  <div class="card bar" id="bar">
+    <div class="st" id="barSt"></div>
+    <button class="btn sec" id="barBtn" type="button"></button>
+  </div>
+
+  <!-- Ξεκλείδωμα / δημιουργία ευρετηρίου -->
+  <div class="card hidden" id="lockCard">
+    <h2 id="lockTitle">Ξεκλείδωμα ευρετηρίου</h2>
+    <form id="lockForm" autocomplete="off" onsubmit="return false">
+      <input type="text" name="username" value="Ευρετήριο ιατρείου" autocomplete="username" class="hidden" aria-hidden="true" tabindex="-1">
+      <label for="pw1">Συνθηματικό</label>
+      <input type="password" id="pw1" autocomplete="current-password">
+      <div id="pw2w" class="hidden">
+        <label for="pw2">Ξανά το συνθηματικό</label>
+        <input type="password" id="pw2" autocomplete="new-password">
+        <p class="s">Τουλάχιστον 10 χαρακτήρες. Αν το ξεχάσεις, το ευρετήριο δεν ανακτάται.</p>
+      </div>
+      <div class="btns">
+        <button class="btn sec" type="button" id="lockCancel">Άκυρο</button>
+        <button class="btn" type="submit" id="lockGo">Ξεκλείδωμα</button>
+      </div>
+      <p class="msg bad" id="lockMsg"></p>
+    </form>
+  </div>
+
+  <div class="seg" id="tabs" role="tablist">
+    <button type="button" data-t="new" aria-pressed="true">Νέος</button>
+    <button type="button" data-t="scan" aria-pressed="false">Σάρωση</button>
+    <button type="button" data-t="find" aria-pressed="false">Αναζήτηση</button>
+    <button type="button" data-t="lab" aria-pressed="false">Ετικέτες</button>
+  </div>
+
+  <!-- ΝΕΟΣ -->
+  <section id="t-new">
+    <form class="card" id="newForm" autocomplete="off" onsubmit="return false">
+      <div id="newFields">
+        <div class="row">
+          <div><label for="nS">Επώνυμο</label><input type="text" id="nS" autocomplete="off" autocapitalize="words" spellcheck="false"></div>
+          <div><label for="nN">Όνομα</label><input type="text" id="nN" autocomplete="off" autocapitalize="words" spellcheck="false"></div>
+        </div>
+        <div class="row">
+          <div><label for="nD">Ημ. γέννησης</label><input type="text" id="nD" inputmode="numeric" placeholder="ΗΗ/ΜΜ/ΕΕΕΕ" maxlength="10" autocomplete="off"></div>
+          <div><label for="nX">Σημείωση <span class="s">(προαιρ.)</span></label><input type="text" id="nX" autocomplete="off" placeholder="π.χ. πατρώνυμο"></div>
+        </div>
+        <div class="hint" id="nHint"></div>
+      </div>
+      <p class="s hidden" id="newNoIdx">Χωρίς ανοιχτό ευρετήριο δίνεται μόνο κωδικός. Σημείωσε την αντιστοίχιση.</p>
+      <button class="btn" type="submit" id="newGo">Νέος κωδικός</button>
+      <p class="msg" id="newMsg"></p>
+      <details id="oldWrap">
+        <summary>Καταχώριση κωδικού που δόθηκε ήδη</summary>
+        <label for="nC">Κωδικός</label><input type="text" id="nC" autocapitalize="characters" spellcheck="false" placeholder="π.χ. PN-0427">
+        <button class="btn sec" type="button" id="oldGo">Καταχώριση</button>
+      </details>
+    </form>
+    <div class="card res hidden" id="newRes"></div>
+  </section>
+
+  <!-- ΣΑΡΩΣΗ -->
+  <section id="t-scan" class="hidden">
+    <div class="card">
+      <div class="btns">
+        <button class="btn" type="button" id="camGo">Κάμερα</button>
+        <button class="btn sec" type="button" id="photoGo">Από φωτογραφία</button>
+      </div>
+      <input type="file" id="photo" accept="image/*" class="hidden">
+      <div class="scanwrap hidden" id="camWrap"><video id="vid" playsinline muted></video></div>
+      <button class="btn sec hidden" type="button" id="camStop">Τέλος σάρωσης</button>
+      <p class="msg" id="scanMsg"></p>
+      <label for="manual">ή γράψε τον κωδικό</label>
+      <div class="row"><div><input type="text" id="manual" autocapitalize="characters" spellcheck="false" placeholder="π.χ. PN-0427"></div><div style="flex:0 0 auto"><button class="btn sec" type="button" id="manualGo" style="margin:0;width:auto">Εμφάνιση</button></div></div>
+    </div>
+    <div class="card res hidden" id="scanRes"></div>
+  </section>
+
+  <!-- ΑΝΑΖΗΤΗΣΗ -->
+  <section id="t-find" class="hidden">
+    <div class="card">
+      <label for="q" style="margin-top:0">Όνομα, ημ. γέννησης ή κωδικός</label>
+      <input type="search" id="q" autocomplete="off" spellcheck="false">
+      <p class="msg s" id="findMsg"></p>
+      <ul class="list" id="findList"></ul>
+    </div>
+    <div class="card hidden" id="edit">
+      <h2>Στοιχεία <span class="mono" id="eC"></span></h2>
+      <div class="row">
+        <div><label for="eS">Επώνυμο</label><input type="text" id="eS" autocomplete="off"></div>
+        <div><label for="eN">Όνομα</label><input type="text" id="eN" autocomplete="off"></div>
+      </div>
+      <div class="row">
+        <div><label for="eD">Ημ. γέννησης</label><input type="text" id="eD" inputmode="numeric" placeholder="ΗΗ/ΜΜ/ΕΕΕΕ" maxlength="10" autocomplete="off"></div>
+        <div><label for="eX">Σημείωση</label><input type="text" id="eX" autocomplete="off"></div>
+      </div>
+      <div class="btns">
+        <button class="btn" type="button" id="eSave">Αποθήκευση</button>
+        <button class="btn sec" type="button" id="eLab">Ετικέτες</button>
+      </div>
+      <button class="btn danger" type="button" id="eDel">Διαγραφή</button>
+      <p class="msg" id="eMsg"></p>
+    </div>
+  </section>
+
+  <!-- ΕΤΙΚΕΤΕΣ -->
+  <section id="t-lab" class="hidden">
+    <div class="card">
+      <label for="lC" style="margin-top:0">Κωδικός</label>
+      <input type="text" id="lC" autocapitalize="characters" spellcheck="false" placeholder="π.χ. PN-0427">
+      <label for="lF">Χαρτί</label>
+      <select id="lF">
+        <option value="a4">A4 αυτοκόλλητες 70×37 mm (24 ανά σελίδα)</option>
+        <option value="a4g">A4 απλό χαρτί, με γραμμές κοπής</option>
+        <option value="one">Εκτυπωτής ετικετών 50×25 mm</option>
+      </select>
+      <div class="row">
+        <div><label for="lN">Αντίγραφα</label><input type="number" id="lN" min="1" max="96" value="3" inputmode="numeric"></div>
+        <div id="lPw"><label for="lP">Από θέση</label><input type="number" id="lP" min="1" max="24" value="1" inputmode="numeric"></div>
+      </div>
+      <div id="lPrev" class="res"></div>
+      <button class="btn" type="button" id="lGo">Εκτύπωση</button>
+      <p class="msg bad" id="lMsg"></p>
+      <p class="s">Στην εκτύπωση: κλίμακα 100%, χωρίς περιθώρια.</p>
+    </div>
+  </section>
+
+  <!-- Διαχείριση ευρετηρίου -->
+  <div class="card">
+    <details id="idxBox">
+      <summary>Ευρετήριο και αντίγραφο</summary>
+      <div class="in">
+        <p class="s" id="idxInfo"></p>
+        <div class="btns">
+          <button class="btn" type="button" id="expGo">Εξαγωγή αρχείου</button>
+          <button class="btn sec" type="button" id="impGo">Εισαγωγή αρχείου</button>
+        </div>
+        <input type="file" id="impFile" accept=".json,application/json" class="hidden">
+        <div id="impPwW" class="hidden">
+          <label for="impPw">Συνθηματικό του αρχείου</label>
+          <input type="password" id="impPw" autocomplete="off">
+          <button class="btn" type="button" id="impPwGo">Άνοιγμα αρχείου</button>
+        </div>
+        <p class="msg" id="idxMsg"></p>
+        <p class="s">Το αρχείο είναι κρυπτογραφημένο. Αποθήκευσέ το στο Proton Drive. Στην άλλη συσκευή κάνε εισαγωγή: οι εγγραφές συγχωνεύονται.</p>
+        <button class="btn danger" type="button" id="wipeGo">Διαγραφή ευρετηρίου από αυτή τη συσκευή</button>
+      </div>
+    </details>
+    <details>
+      <summary>Ρυθμίσεις κωδικού</summary>
+      <div class="in">
+        <div class="row">
+          <div><label for="sP">Πρόθεμα</label><input type="text" id="sP" maxlength="5" autocapitalize="characters" spellcheck="false"></div>
+          <div><label for="sD">Ψηφία</label><select id="sD"><option>3</option><option>4</option><option>5</option><option>6</option></select></div>
+          <div><label for="sN">Επόμενος αριθμός</label><input type="number" id="sN" min="1" inputmode="numeric"></div>
+        </div>
+        <button class="btn sec" type="button" id="sGo">Αποθήκευση ρυθμίσεων</button>
+        <p class="msg" id="sMsg"></p>
+        <p class="s">Λατινικά κεφαλαία στο πρόθεμα (όχι ελληνικά), για να διαβάζονται σωστά σε QR και ονόματα φακέλων.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Πώς λειτουργεί</summary>
+      <div class="in">
+        <p>Ο φάκελος κάθε παιδιού στο Proton Drive έχει όνομα μόνο τον κωδικό. Η αντιστοίχιση κωδικού με όνομα και ημερομηνία γέννησης υπάρχει μόνο στο κρυπτογραφημένο ευρετήριο.</p>
+        <p>Η σελίδα δεν στέλνει τίποτα στο διαδίκτυο. Το ευρετήριο αποθηκεύεται κρυπτογραφημένο σε αυτή τη συσκευή (AES-GCM 256, κλειδί από το συνθηματικό με PBKDF2-SHA-256, 600.000 επαναλήψεις). Κλειδώνει μόνο του μετά από 10 λεπτά αδράνειας.</p>
+        <p>Το QR περιέχει μόνο τον κωδικό. Χωρίς το ευρετήριο, ο κωδικός δεν αποκαλύπτει ποιο παιδί είναι.</p>
+        <p>Είναι ψευδωνυμοποίηση και όχι ανωνυμοποίηση: τα δεδομένα παραμένουν προσωπικά δεδομένα υγείας κατά τον ΓΚΠΔ (άρθρο 4 παρ. 5 και αιτιολογική σκέψη 26). Ενημέρωσε τον Υπεύθυνο Προστασίας Δεδομένων του νοσοκομείου.</p>
+        <p>Νέους κωδικούς δίνε από μία συσκευή, ή κάνε πρώτα εισαγωγή του πιο πρόσφατου αρχείου, ώστε να μη δοθεί ο ίδιος αριθμός δύο φορές.</p>
+        <p>Στο iPhone, πρόσθεσε τη σελίδα στην Οθόνη Αφετηρίας. Αλλιώς το Safari μπορεί να σβήσει τα τοπικά δεδομένα αν δεν την ανοίξεις για εβδομάδες. Κράτα πάντα αντίγραφο στο Proton.</p>
+      </div>
+    </details>
+    <details>
+      <summary>Βιβλιοθήκες και άδειες</summary>
+      <div class="in">
+        <p>Δημιουργία QR: <a href="https://github.com/kazuhikoarase/qrcode-generator" rel="noreferrer">qrcode-generator</a> 2.0.4 (Kazuhiko Arase, MIT). Ανάγνωση QR: <a href="https://github.com/cozmo/jsQR" rel="noreferrer">jsQR</a> 1.4.0 (Apache 2.0), ή η ενσωματωμένη ανάγνωση του browser όπου υπάρχει. Και οι δύο φορτώνονται από αυτή τη σελίδα, όχι από τρίτο server.</p>
+        <p>QR Code είναι εμπορικό σήμα της DENSO WAVE.</p>
+      </div>
+    </details>
+  </div>
+
+  <p class="foot">Βοηθητικό εργαλείο οργάνωσης αρχείων, όχι πιστοποιημένο λογισμικό. Δεν αντικαθιστά το αρχείο του νοσοκομείου. v1.0</p>
+</main>
+
+<div id="print"></div>
+
+<script src="lib/qrcode.js"></script>
+<script src="lib/jsQR.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const LS_SET = "pn-settings", LS_IDX = "pn-index", LS_DIRTY = "pn-unexported";
+const ITER = 600000, IDLE_MS = 10 * 60 * 1000;
+
+/* ---------- ρυθμίσεις (δεν περιέχουν στοιχεία ασθενών) ---------- */
+let S = { prefix: "PN", digits: 4, next: 1 };
+try { Object.assign(S, JSON.parse(localStorage.getItem(LS_SET) || "{}")); } catch (e) {}
+const saveS = () => localStorage.setItem(LS_SET, JSON.stringify(S));
+const fmt = n => S.prefix + "-" + String(n).padStart(S.digits, "0");
+const CODE_RE = /^[A-Z]{1,5}-\d{1,7}$/;
+function numOf(c) { const m = new RegExp("^" + S.prefix + "-(\\d+)$").exec(c); return m ? parseInt(m[1], 10) : 0; }
+function cleanCode(t) {
+  t = String(t || "").trim();
+  const m = /[#?&]pn=([A-Za-z0-9-]+)/.exec(t);      // μελλοντική μορφή: ...#pn=PN-0427
+  if (m) t = m[1];
+  t = t.toUpperCase().replace(/\s+/g, "").replace(/[‐-―−]/g, "-");
+  if (/^[A-Z]{1,5}\d{1,7}$/.test(t)) t = t.replace(/^([A-Z]+)/, "$1-");
+  return t;
+}
+
+/* ---------- βοηθητικά ---------- */
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const norm = s => String(s || "").normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().replace(/ς/g, "σ").replace(/\s+/g, " ").trim();
+function dmask(el) {
+  el.addEventListener("input", () => {
+    let v = el.value.replace(/[^\d]/g, "").slice(0, 8);
+    if (v.length > 4) v = v.slice(0, 2) + "/" + v.slice(2, 4) + "/" + v.slice(4);
+    else if (v.length > 2) v = v.slice(0, 2) + "/" + v.slice(2);
+    el.value = v;
+  });
+}
+function dvalid(s) {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(s); if (!m) return false;
+  const d = +m[1], mo = +m[2], y = +m[3], dt = new Date(y, mo - 1, d);
+  return dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d && y >= 1900 && dt <= new Date();
+}
+function today() { const d = new Date(); return String(d.getDate()).padStart(2, "0") + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + d.getFullYear(); }
+function b64(u8) { let s = ""; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }
+function unb64(s) { const b = atob(s), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
+
+/* ---------- QR ---------- */
+function qrSVG(text, cls) {
+  const q = qrcode(0, "M"); q.addData(text); q.make();
+  const n = q.getModuleCount(), z = 4; let d = "";
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) d += "M" + (c + z) + " " + (r + z) + "h1v1h-1z";
+  return '<svg xmlns="http://www.w3.org/2000/svg" class="' + (cls || "") + '" viewBox="0 0 ' + (n + 2 * z) + " " + (n + 2 * z) + '" shape-rendering="crispEdges" role="img" aria-label="QR ' + esc(text) + '"><rect width="100%" height="100%" fill="#fff"/><path d="' + d + '" fill="#000"/></svg>';
+}
+
+/* ---------- κρυπτογράφηση ---------- */
+const enc = new TextEncoder(), dec = new TextDecoder();
+async function derive(pass, salt, iter) {
+  const base = await crypto.subtle.importKey("raw", enc.encode(pass), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey({ name: "PBKDF2", salt, iterations: iter, hash: "SHA-256" }, base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]);
+}
+async function seal(obj, key, salt, iter) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode("pn-index-v1") }, key, enc.encode(JSON.stringify(obj))));
+  return { app: "pn-index", v: 1, kdf: { name: "PBKDF2", hash: "SHA-256", iter }, salt: b64(salt), iv: b64(iv), ct: b64(ct), saved: new Date().toISOString() };
+}
+async function unseal(blob, key) {
+  const pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(blob.iv), additionalData: enc.encode("pn-index-v1") }, key, unb64(blob.ct));
+  return JSON.parse(dec.decode(pt));
+}
+function validBlob(b) { return b && b.app === "pn-index" && b.v === 1 && b.salt && b.iv && b.ct && b.kdf && b.kdf.iter >= 100000; }
+
+/* ---------- κατάσταση ευρετηρίου ---------- */
+let K = null, SALT = null, KITER = ITER, DB = null; // DB = { recs: [{c,s,n,d,x,t,del?}], next }
+const hasIdx = () => !!localStorage.getItem(LS_IDX);
+const open = () => !!(K && DB);
+const live = () => (DB ? DB.recs.filter(r => !r.del) : []);
+const maxNum = () => (DB ? DB.recs : []).reduce((m, r) => Math.max(m, numOf(r.c)), 0);
+async function persist() {
+  DB.next = S.next;
+  localStorage.setItem(LS_IDX, JSON.stringify(await seal(DB, K, SALT, KITER)));
+  localStorage.setItem(LS_DIRTY, "1");
+  bar();
+}
+function syncNext() { if (open()) { const m = Math.max(maxNum() + 1, DB.next || 1); if (m > S.next) { S.next = m; saveS(); } } }
+function lock() { K = null; DB = null; SALT = null; scanCode = ""; ["edit", "newRes", "scanRes"].forEach(id => { $(id).classList.add("hidden"); $(id).innerHTML = id === "edit" ? $(id).innerHTML : ""; }); $("findList").innerHTML = ""; bar(); renderFind(); newMode(); }
+let idleT = null;
+function poke() { if (!open()) return; clearTimeout(idleT); idleT = setTimeout(lock, IDLE_MS); }
+["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, poke, { passive: true }));
+
+function bar() {
+  const st = $("barSt"), b = $("barBtn");
+  if (open()) { st.innerHTML = '<span class="dot on"></span>Ευρετήριο ανοιχτό · ' + live().length + (live().length === 1 ? " παιδί" : " παιδιά"); b.textContent = "Κλείδωμα"; }
+  else if (hasIdx()) { st.innerHTML = '<span class="dot"></span>Ευρετήριο κλειδωμένο'; b.textContent = "Ξεκλείδωμα"; }
+  else { st.innerHTML = '<span class="dot"></span>Χωρίς ευρετήριο'; b.textContent = "Δημιουργία"; }
+  const dirty = localStorage.getItem(LS_DIRTY) === "1" && hasIdx();
+  $("idxInfo").innerHTML = !hasIdx() ? "Δεν υπάρχει ευρετήριο σε αυτή τη συσκευή." :
+    dirty ? '<span class="warn">Υπάρχουν αλλαγές που δεν έχουν εξαχθεί.</span>' : "Το τελευταίο αντίγραφο είναι ενημερωμένο.";
+  $("wipeGo").classList.toggle("hidden", !hasIdx());
+}
+let lockMode = "unlock";
+function showLock(mode) {
+  lockMode = mode;
+  $("lockTitle").textContent = mode === "create" ? "Νέο ευρετήριο" : "Ξεκλείδωμα ευρετηρίου";
+  $("lockGo").textContent = mode === "create" ? "Δημιουργία" : "Ξεκλείδωμα";
+  $("pw2w").classList.toggle("hidden", mode !== "create");
+  $("pw1").autocomplete = mode === "create" ? "new-password" : "current-password";
+  $("pw1").value = $("pw2").value = ""; $("lockMsg").textContent = "";
+  $("lockCard").classList.remove("hidden"); $("pw1").focus();
+}
+function hideLock() { $("lockCard").classList.add("hidden"); $("pw1").value = $("pw2").value = ""; }
+$("barBtn").onclick = () => { if (open()) lock(); else showLock(hasIdx() ? "unlock" : "create"); };
+$("lockCancel").onclick = hideLock;
+$("lockForm").addEventListener("submit", e => { e.preventDefault(); submit_lockForm(); });
+async function submit_lockForm() {
+  const p = $("pw1").value, m = $("lockMsg"); m.textContent = "";
+  $("lockGo").disabled = true;
+  try {
+    if (lockMode === "create") {
+      if (p.length < 10) { m.textContent = "Τουλάχιστον 10 χαρακτήρες."; return false; }
+      if (p !== $("pw2").value) { m.textContent = "Τα δύο συνθηματικά διαφέρουν."; return false; }
+      m.className = "msg s"; m.textContent = "Δημιουργία…";
+      SALT = crypto.getRandomValues(new Uint8Array(16)); KITER = ITER;
+      K = await derive(p, SALT, KITER); DB = { recs: [], next: S.next };
+      await persist();
+      if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    } else {
+      m.className = "msg s"; m.textContent = "Ξεκλείδωμα…";
+      const blob = JSON.parse(localStorage.getItem(LS_IDX));
+      const salt = unb64(blob.salt), k = await derive(p, salt, blob.kdf.iter);
+      try { DB = await unseal(blob, k); } catch (e) { m.className = "msg bad"; m.textContent = "Λάθος συνθηματικό."; return false; }
+      K = k; SALT = salt; KITER = blob.kdf.iter; if (!DB.recs) DB.recs = [];
+    }
+    syncNext(); hideLock(); poke(); bar(); newMode(); renderFind(); if (scanCode) showScan(scanCode);
+  } catch (e) { m.className = "msg bad"; m.textContent = "Σφάλμα: " + e.message; }
+  finally { $("lockGo").disabled = false; if (!m.classList.contains("bad")) m.textContent = ""; }
+}
+
+/* ---------- καρτέλες ---------- */
+let tab = "new";
+function goTab(t) {
+  tab = t;
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-pressed", b.dataset.t === t));
+  ["new", "scan", "find", "lab"].forEach(x => $("t-" + x).classList.toggle("hidden", x !== t));
+  if (t !== "scan") stopCam();
+  if (t === "find") { renderFind(); if (!open() && hasIdx()) showLock("unlock"); }
+  if (t === "lab") labPrev();
+}
+document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => goTab(b.dataset.t));
+
+/* ---------- ΝΕΟΣ ---------- */
+let lastCode = "", confirmNoIdx = false;
+function newMode() {
+  const o = open();
+  $("newFields").classList.toggle("hidden", !o);
+  $("oldWrap").classList.toggle("hidden", !o);
+  $("newNoIdx").classList.toggle("hidden", o);
+  confirmNoIdx = false;
+  $("newGo").textContent = "Νέος κωδικός: " + fmt(S.next);
+  hintNew();
+}
+function sameName(s, n) { const a = norm(s), b = norm(n); return live().filter(r => norm(r.s) === a && (!b || norm(r.n) === b)); }
+function hintNew() {
+  const h = $("nHint"); h.innerHTML = "";
+  if (!open()) return;
+  const s = $("nS").value, n = $("nN").value; if (norm(s).length < 2) return;
+  const hits = sameName(s, n).slice(0, 8); if (!hits.length) return;
+  h.innerHTML = "<b>Ίδιο όνομα στο ευρετήριο:</b><br>" + hits.map(r => '<span class="mono">' + esc(r.c) + "</span> " + esc(r.s + " " + r.n) + " · " + esc(r.d) + (r.x ? " · " + esc(r.x) : "")).join("<br>");
+}
+["nS", "nN"].forEach(id => $(id).addEventListener("input", hintNew));
+dmask($("nD")); dmask($("eD"));
+let confirmDup = "";
+function resCard(el, code, rec) {
+  el.innerHTML = '<div class="code">' + esc(code) + "</div>" +
+    (rec ? '<div class="who">' + esc(rec.s + " " + rec.n) + '</div><div class="s">' + esc(rec.d) + (rec.x ? " · " + esc(rec.x) : "") + "</div>" : "") +
+    qrSVG(code, "qr") +
+    '<div class="btns"><button class="btn sec" type="button" data-copy="' + esc(code) + '">Αντιγραφή</button><button class="btn sec" type="button" data-lab="' + esc(code) + '">Ετικέτες</button></div>';
+  el.classList.remove("hidden");
+}
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-copy]"), l = e.target.closest("[data-lab]");
+  if (c) { navigator.clipboard.writeText(c.dataset.copy).then(() => { c.textContent = "Αντιγράφηκε"; setTimeout(() => c.textContent = "Αντιγραφή", 1500); }).catch(() => {}); }
+  if (l) { $("lC").value = l.dataset.lab; goTab("lab"); }
+});
+$("newForm").addEventListener("submit", e => { e.preventDefault(); submit_newForm(); });
+async function submit_newForm() {
+  const m = $("newMsg"); m.className = "msg"; m.textContent = "";
+  if (!open()) {
+    if (hasIdx() && !confirmNoIdx) {
+      confirmNoIdx = true; showLock("unlock");
+      m.className = "msg warn"; m.textContent = "Ξεκλείδωσε το ευρετήριο για να καταχωριστεί το παιδί, ή πάτα ξανά για μόνο κωδικό.";
+      $("newGo").textContent = "Μόνο κωδικός: " + fmt(S.next); return false;
+    }
+    const code = fmt(S.next); S.next++; saveS(); lastCode = code; confirmNoIdx = false;
+    resCard($("newRes"), code, null); newMode(); return false;
+  }
+  const s = $("nS").value.trim(), n = $("nN").value.trim(), d = $("nD").value.trim(), x = $("nX").value.trim();
+  if (!s || !n) { m.className = "msg bad"; m.textContent = "Συμπλήρωσε επώνυμο και όνομα."; return false; }
+  if (!dvalid(d)) { m.className = "msg bad"; m.textContent = "Ημερομηνία γέννησης ΗΗ/ΜΜ/ΕΕΕΕ."; return false; }
+  const same = sameName(s, n).filter(r => r.d === d);
+  const sig = norm(s + n) + d;
+  if (same.length && confirmDup !== sig) {
+    confirmDup = sig; m.className = "msg warn";
+    m.innerHTML = "Υπάρχει ήδη με ίδια στοιχεία: <b class=\"mono\">" + same.map(r => esc(r.c)).join(", ") + "</b>. Αν είναι άλλο παιδί, πάτα ξανά για νέο κωδικό.";
+    resCard($("newRes"), same[0].c, same[0]); return false;
+  }
+  confirmDup = "";
+  syncNext();
+  const code = fmt(S.next);
+  DB.recs.push({ c: code, s, n, d, x, t: new Date().toISOString() });
+  S.next++; saveS(); await persist();
+  lastCode = code; resCard($("newRes"), code, { s, n, d, x });
+  ["nS", "nN", "nD", "nX"].forEach(id => $(id).value = ""); hintNew(); newMode();
+  m.className = "msg okc"; m.textContent = "Καταχωρίστηκε. Όνομα φακέλου: " + code;
+}
+$("oldGo").onclick = async () => {
+  const m = $("newMsg"); m.className = "msg bad";
+  const c = cleanCode($("nC").value), s = $("nS").value.trim(), n = $("nN").value.trim(), d = $("nD").value.trim(), x = $("nX").value.trim();
+  if (!CODE_RE.test(c)) { m.textContent = "Μη έγκυρος κωδικός."; return; }
+  if (live().some(r => r.c === c)) { m.textContent = "Ο κωδικός " + c + " υπάρχει ήδη στο ευρετήριο."; return; }
+  if (!s || !n || !dvalid(d)) { m.textContent = "Συμπλήρωσε επώνυμο, όνομα και ημ. γέννησης (ΗΗ/ΜΜ/ΕΕΕΕ)."; return; }
+  DB.recs = DB.recs.filter(r => r.c !== c);
+  DB.recs.push({ c, s, n, d, x, t: new Date().toISOString() });
+  syncNext(); await persist();
+  resCard($("newRes"), c, { s, n, d, x });
+  ["nS", "nN", "nD", "nX", "nC"].forEach(id => $(id).value = ""); newMode();
+  m.className = "msg okc"; m.textContent = "Καταχωρίστηκε ο " + c + ".";
+};
+
+/* ---------- ΣΑΡΩΣΗ ---------- */
+let stream = null, detector = null, scanning = false, scanCode = "";
+function showScan(raw) {
+  const code = cleanCode(raw), el = $("scanRes"), m = $("scanMsg");
+  m.className = "msg"; m.textContent = "";
+  if (!CODE_RE.test(code)) { el.classList.add("hidden"); m.className = "msg warn"; m.textContent = "Δεν είναι κωδικός ιατρείου: " + String(raw).slice(0, 80); return; }
+  scanCode = code;
+  const rec = live().find(r => r.c === code);
+  resCard(el, code, rec);
+  if (!open()) el.insertAdjacentHTML("beforeend", '<p class="s">' + (hasIdx() ? "Ξεκλείδωσε το ευρετήριο για να δεις όνομα." : "Δεν υπάρχει ευρετήριο σε αυτή τη συσκευή.") + "</p>");
+  else if (!rec) el.insertAdjacentHTML("beforeend", '<p class="s warn">Ο κωδικός δεν υπάρχει στο ευρετήριο.</p>');
+}
+async function startCam() {
+  const m = $("scanMsg"); m.className = "msg"; m.textContent = "";
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { m.className = "msg warn"; m.textContent = "Η κάμερα δεν είναι διαθέσιμη εδώ. Δοκίμασε «Από φωτογραφία»."; return; }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+  } catch (e) { m.className = "msg warn"; m.textContent = "Δεν δόθηκε πρόσβαση στην κάμερα. Δοκίμασε «Από φωτογραφία»."; return; }
+  const v = $("vid"); v.srcObject = stream; $("camWrap").classList.remove("hidden"); $("camStop").classList.remove("hidden"); $("camGo").classList.add("hidden");
+  try { await v.play(); } catch (e) {}
+  detector = null;
+  try { if ("BarcodeDetector" in window && (await BarcodeDetector.getSupportedFormats()).includes("qr_code")) detector = new BarcodeDetector({ formats: ["qr_code"] }); } catch (e) {}
+  scanning = true; loop();
+}
+function stopCam() {
+  scanning = false;
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null; $("vid").srcObject = null;
+  $("camWrap").classList.add("hidden"); $("camStop").classList.add("hidden"); $("camGo").classList.remove("hidden");
+}
+const cv = document.createElement("canvas"), cx = cv.getContext("2d", { willReadFrequently: true });
+function readCanvas(src, w, h, both) {
+  const sc = Math.min(1, 800 / Math.max(w, h)); cv.width = Math.round(w * sc); cv.height = Math.round(h * sc);
+  cx.drawImage(src, 0, 0, cv.width, cv.height);
+  const img = cx.getImageData(0, 0, cv.width, cv.height);
+  const r = jsQR(img.data, img.width, img.height, { inversionAttempts: both ? "attemptBoth" : "dontInvert" });
+  return r ? r.data : null;
+}
+async function loop() {
+  if (!scanning) return;
+  const v = $("vid"); let txt = null;
+  if (v.readyState >= 2 && v.videoWidth) {
+    try {
+      if (detector) { const r = await detector.detect(v); if (r.length) txt = r[0].rawValue; }
+      else txt = readCanvas(v, v.videoWidth, v.videoHeight, false);
+    } catch (e) { detector = null; }
+  }
+  if (txt) { stopCam(); if (navigator.vibrate) navigator.vibrate(60); showScan(txt); return; }
+  setTimeout(loop, 150);
+}
+$("camGo").onclick = startCam; $("camStop").onclick = stopCam;
+$("photoGo").onclick = () => $("photo").click();
+$("photo").onchange = () => {
+  const f = $("photo").files[0]; if (!f) return;
+  const url = URL.createObjectURL(f), img = new Image();
+  img.onload = () => { const t = readCanvas(img, img.naturalWidth, img.naturalHeight, true); URL.revokeObjectURL(url); $("photo").value = "";
+    if (t) showScan(t); else { $("scanMsg").className = "msg warn"; $("scanMsg").textContent = "Δεν βρέθηκε QR στη φωτογραφία. Πλησίασε περισσότερο."; } };
+  img.onerror = () => { URL.revokeObjectURL(url); $("scanMsg").className = "msg warn"; $("scanMsg").textContent = "Η εικόνα δεν άνοιξε."; };
+  img.src = url;
+};
+$("manualGo").onclick = () => showScan($("manual").value);
+$("manual").addEventListener("keydown", e => { if (e.key === "Enter") showScan($("manual").value); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopCam(); });
+
+/* ---------- ΑΝΑΖΗΤΗΣΗ ---------- */
+let editC = "";
+function renderFind() {
+  const ul = $("findList"), m = $("findMsg"); ul.innerHTML = "";
+  if (!open()) { m.textContent = hasIdx() ? "Ξεκλείδωσε το ευρετήριο για αναζήτηση." : "Δημιούργησε πρώτα ευρετήριο (πάνω δεξιά)."; return; }
+  const q = norm($("q").value), qc = cleanCode($("q").value);
+  let rows = live();
+  if (q) { const parts = q.split(" "); rows = rows.filter(r => { const hay = norm(r.s + " " + r.n + " " + r.x) + " " + r.d + " " + r.c.toLowerCase(); return parts.every(p => hay.includes(p)) || r.c === qc; }); }
+  else rows = rows.slice().sort((a, b) => (b.t > a.t ? 1 : -1)).slice(0, 10);
+  if (q) rows.sort((a, b) => norm(a.s + a.n).localeCompare(norm(b.s + b.n), "el") || a.d.localeCompare(b.d));
+  m.textContent = q ? rows.length + " αποτελέσματα" : (live().length ? "Πρόσφατα" : "Το ευρετήριο είναι άδειο.");
+  ul.innerHTML = rows.slice(0, 100).map(r => '<li data-c="' + esc(r.c) + '"><span class="mono">' + esc(r.c) + "</span><span>" + esc(r.s + " " + r.n) + (r.x ? ' <span class="s">' + esc(r.x) + "</span>" : "") + '</span><span class="d">' + esc(r.d) + "</span></li>").join("");
+}
+$("q").addEventListener("input", renderFind);
+$("findList").onclick = e => {
+  const li = e.target.closest("li"); if (!li) return;
+  const r = live().find(x => x.c === li.dataset.c); if (!r) return;
+  editC = r.c; $("eC").textContent = r.c; $("eS").value = r.s; $("eN").value = r.n; $("eD").value = r.d; $("eX").value = r.x || "";
+  $("eMsg").textContent = ""; $("eDel").textContent = "Διαγραφή"; delArm = false;
+  $("edit").classList.remove("hidden"); $("edit").scrollIntoView({ behavior: "smooth", block: "start" });
+};
+$("eSave").onclick = async () => {
+  const m = $("eMsg"), r = DB && DB.recs.find(x => x.c === editC && !x.del); if (!r) return;
+  const s = $("eS").value.trim(), n = $("eN").value.trim(), d = $("eD").value.trim();
+  if (!s || !n || !dvalid(d)) { m.className = "msg bad"; m.textContent = "Συμπλήρωσε επώνυμο, όνομα και ημ. γέννησης (ΗΗ/ΜΜ/ΕΕΕΕ)."; return; }
+  Object.assign(r, { s, n, d, x: $("eX").value.trim(), t: new Date().toISOString() });
+  await persist(); renderFind(); m.className = "msg okc"; m.textContent = "Αποθηκεύτηκε.";
+};
+$("eLab").onclick = () => { $("lC").value = editC; goTab("lab"); };
+let delArm = false;
+$("eDel").onclick = async () => {
+  if (!delArm) { delArm = true; $("eDel").textContent = "Πάτα ξανά για διαγραφή του " + editC; return; }
+  const r = DB.recs.find(x => x.c === editC); if (!r) return;
+  Object.keys(r).forEach(k => { if (k !== "c") delete r[k]; }); r.del = true; r.t = new Date().toISOString();
+  await persist(); $("edit").classList.add("hidden"); renderFind();
+};
+
+/* ---------- ΕΤΙΚΕΤΕΣ ---------- */
+function labPrev() {
+  if (!$("lC").value && lastCode) $("lC").value = lastCode;
+  const c = cleanCode($("lC").value);
+  $("lPw").classList.toggle("hidden", $("lF").value === "one");
+  $("lPrev").innerHTML = CODE_RE.test(c) ? qrSVG(c, "qr") + '<div class="mono" style="font-size:1.3rem">' + esc(c) + "</div>" : "";
+}
+["lC", "lF"].forEach(id => $(id).addEventListener("input", labPrev));
+$("lGo").onclick = () => {
+  const c = cleanCode($("lC").value), m = $("lMsg"); m.textContent = "";
+  if (!CODE_RE.test(c)) { m.textContent = "Γράψε έγκυρο κωδικό."; return; }
+  const f = $("lF").value, n = Math.max(1, Math.min(96, parseInt($("lN").value, 10) || 1));
+  const p = f === "one" ? 1 : Math.max(1, Math.min(24, parseInt($("lP").value, 10) || 1));
+  const lab = '<div class="lab">' + qrSVG(c) + '<span class="t">' + esc(c) + "</span></div>", blank = '<div class="lab"></div>';
+  let html = "";
+  if (f === "one") { for (let i = 0; i < n; i++) html += '<div class="sheet one">' + lab + "</div>"; }
+  else {
+    const cells = []; for (let i = 1; i < p; i++) cells.push(blank); for (let i = 0; i < n; i++) cells.push(lab);
+    while (cells.length % 24) cells.push(blank);
+    for (let i = 0; i < cells.length; i += 24) html += '<div class="sheet a4' + (f === "a4g" ? " guide" : "") + '">' + cells.slice(i, i + 24).join("") + "</div>";
+  }
+  $("pagestyle").textContent = f === "one" ? "@page { size:50mm 25mm; margin:0; }" : "@page { size:A4; margin:0; }";
+  $("print").innerHTML = html;
+  setTimeout(() => window.print(), 50);
+};
+window.addEventListener("afterprint", () => { $("print").innerHTML = ""; });
+
+/* ---------- εξαγωγή / εισαγωγή ---------- */
+$("expGo").onclick = async () => {
+  const m = $("idxMsg"); m.className = "msg"; m.textContent = "";
+  const raw = localStorage.getItem(LS_IDX); if (!raw) { m.className = "msg bad"; m.textContent = "Δεν υπάρχει ευρετήριο."; return; }
+  const name = "eyretirio-kodikon-" + today() + ".json";
+  const file = new File([raw], name, { type: "application/json" });
+  const touch = matchMedia("(pointer:coarse)").matches;
+  if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file] }); localStorage.setItem(LS_DIRTY, "0"); bar(); m.className = "msg okc"; m.textContent = "Επίλεξε «Αποθήκευση σε Αρχεία» ή Proton Drive."; return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  localStorage.setItem(LS_DIRTY, "0"); bar();
+  m.className = "msg okc"; m.textContent = "Αποθηκεύτηκε το " + name + ". Μετέφερέ το στο Proton Drive.";
+};
+let impBlob = null;
+$("impGo").onclick = () => $("impFile").click();
+$("impFile").onchange = async () => {
+  const f = $("impFile").files[0], m = $("idxMsg"); $("impFile").value = ""; if (!f) return;
+  m.className = "msg"; m.textContent = "";
+  try { impBlob = JSON.parse(await f.text()); } catch (e) { impBlob = null; }
+  if (!validBlob(impBlob)) { m.className = "msg bad"; m.textContent = "Δεν είναι αρχείο ευρετηρίου."; return; }
+  $("impPwW").classList.remove("hidden"); $("impPw").value = ""; $("impPw").focus();
+};
+$("impPwGo").onclick = async () => {
+  const m = $("idxMsg"), p = $("impPw").value; m.className = "msg s"; m.textContent = "Άνοιγμα…";
+  let data, ik;
+  try { ik = await derive(p, unb64(impBlob.salt), impBlob.kdf.iter); data = await unseal(impBlob, ik); }
+  catch (e) { m.className = "msg bad"; m.textContent = "Λάθος συνθηματικό για αυτό το αρχείο."; return; }
+  if (!hasIdx()) {
+    localStorage.setItem(LS_IDX, JSON.stringify(impBlob)); localStorage.setItem(LS_DIRTY, "0");
+    K = ik; SALT = unb64(impBlob.salt); KITER = impBlob.kdf.iter; DB = data; if (!DB.recs) DB.recs = [];
+    syncNext(); poke(); finishImp("Φορτώθηκαν " + live().length + " παιδιά.");
+    return;
+  }
+  if (!open()) { // δοκιμή ίδιου συνθηματικού στο ευρετήριο της συσκευής
+    try { const lb = JSON.parse(localStorage.getItem(LS_IDX)), ls = unb64(lb.salt), lk = await derive(p, ls, lb.kdf.iter); DB = await unseal(lb, lk); K = lk; SALT = ls; KITER = lb.kdf.iter; if (!DB.recs) DB.recs = []; poke(); }
+    catch (e) { DB = null; m.className = "msg warn"; m.textContent = "Ξεκλείδωσε πρώτα το ευρετήριο αυτής της συσκευής και ξαναδοκίμασε."; showLock("unlock"); return; }
+  }
+  const map = new Map(DB.recs.map(r => [r.c, r])); let add = 0, upd = 0; const clash = [];
+  const samePerson = (a, b) => a.d === b.d && (norm(a.s) === norm(b.s) || norm(a.n) === norm(b.n));
+  (data.recs || []).forEach(r => {
+    const o = map.get(r.c);
+    if (!o) { map.set(r.c, r); if (!r.del) add++; }
+    else if (!o.del && !r.del && !samePerson(o, r)) clash.push(r);   // ίδιος κωδικός σε δύο παιδιά
+    else if (r.t > o.t) { map.set(r.c, r); upd++; }
+  });
+  DB.recs = [...map.values()]; if ((data.next || 0) > S.next) { S.next = data.next; saveS(); }
+  syncNext();
+  const moved = clash.map(r => { const c = fmt(S.next++); DB.recs.push({ c, s: r.s, n: r.n, d: r.d, x: ("ήταν " + r.c + " " + (r.x || "")).trim(), t: new Date().toISOString() }); return r.c + " → " + c + " (" + r.s + " " + r.n + ")"; });
+  saveS(); await persist();
+  finishImp("Συγχώνευση: " + add + " νέα, " + upd + " ενημερώθηκαν. Σύνολο " + live().length + ".");
+  if (moved.length) { const m = $("idxMsg"); m.className = "msg bad"; m.innerHTML = esc(m.textContent) + "<br>Ο ίδιος κωδικός είχε δοθεί σε δύο παιδιά. Νέος κωδικός δόθηκε σε:<br>" + moved.map(esc).join("<br>") + "<br>Μετονόμασε τους αντίστοιχους φακέλους στο Proton και τύπωσε νέες ετικέτες."; }
+};
+function finishImp(t) { impBlob = null; $("impPwW").classList.add("hidden"); $("impPw").value = ""; bar(); newMode(); renderFind(); const m = $("idxMsg"); m.className = "msg okc"; m.textContent = t; }
+let wipeArm = false;
+$("wipeGo").onclick = () => {
+  const b = $("wipeGo");
+  if (!wipeArm) { wipeArm = true; b.textContent = localStorage.getItem(LS_DIRTY) === "1" ? "Υπάρχουν αλλαγές χωρίς εξαγωγή. Πάτα ξανά για διαγραφή" : "Πάτα ξανά για οριστική διαγραφή"; setTimeout(() => { wipeArm = false; b.textContent = "Διαγραφή ευρετηρίου από αυτή τη συσκευή"; }, 6000); return; }
+  localStorage.removeItem(LS_IDX); localStorage.removeItem(LS_DIRTY); wipeArm = false; b.textContent = "Διαγραφή ευρετηρίου από αυτή τη συσκευή"; lock();
+  $("idxMsg").className = "msg okc"; $("idxMsg").textContent = "Διαγράφηκε από αυτή τη συσκευή.";
+};
+
+/* ---------- ρυθμίσεις ---------- */
+function loadS() { $("sP").value = S.prefix; $("sD").value = String(S.digits); $("sN").value = S.next; }
+$("sGo").onclick = () => {
+  const m = $("sMsg"), p = $("sP").value.trim().toUpperCase(), d = parseInt($("sD").value, 10), n = parseInt($("sN").value, 10);
+  m.className = "msg bad";
+  if (!/^[A-Z]{1,5}$/.test(p)) { m.textContent = "Πρόθεμα: 1 έως 5 λατινικά γράμματα."; return; }
+  if (!(n >= 1)) { m.textContent = "Μη έγκυρος αριθμός."; return; }
+  const old = S.prefix; S.prefix = p;
+  if (open() && n <= maxNum()) { S.prefix = old; m.textContent = "Ο αριθμός " + n + " έχει ήδη δοθεί. Ελάχιστος: " + (maxNum() + 1) + "."; return; }
+  S.digits = d; S.next = n; saveS(); newMode(); loadS(); m.className = "msg okc"; m.textContent = "Επόμενος κωδικός: " + fmt(S.next);
+};
+
+/* ---------- εκκίνηση ---------- */
+loadS(); bar(); newMode();
+(function () { // υποστήριξη συνδέσμου ...#pn=PN-0427 (για μελλοντική σύνδεση με άλλες σελίδες)
+  const h = location.hash; if (!/pn=/.test(h)) return;
+  history.replaceState(null, "", location.pathname);
+  goTab("scan"); showScan(h);
+})();
+if (!window.isSecureContext || !crypto.subtle) { $("barSt").innerHTML = '<span class="bad">Η σελίδα χρειάζεται https για κρυπτογράφηση.</span>'; $("barBtn").disabled = true; }
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>
